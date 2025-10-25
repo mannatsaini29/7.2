@@ -1,0 +1,350 @@
+import java.sql.*;
+
+
+2	+
+import java.util.Scanner;
+3	+
+4	+
+public class ProductCRUD {
+5	+
+    public static void main(String[] args) {
+6	+
+        // Database connection details
+7	+
+        String url = "jdbc:mysql://localhost:3306/testdb"; // Replace with your DB name
+8	+
+        String user = "root";                              // Replace with your MySQL username
+9	+
+        String password = "password";                      // Replace with your MySQL password
+10	+
+11	+
+        Connection con = null;
+12	+
+        Scanner sc = new Scanner(System.in);
+13	+
+14	+
+        try {
+15	+
+            // Step 1: Load JDBC Driver
+16	+
+            Class.forName("com.mysql.cj.jdbc.Driver");
+17	+
+18	+
+            // Step 2: Establish Connection
+19	+
+            con = DriverManager.getConnection(url, user, password);
+20	+
+            con.setAutoCommit(false);  // Transaction handling enabled
+21	+
+            System.out.println("✅ Connected to MySQL database successfully!");
+22	+
+23	+
+            int choice;
+24	+
+            do {
+25	+
+                // Step 3: Display Menu
+26	+
+                System.out.println("\n=== PRODUCT MANAGEMENT SYSTEM ===");
+27	+
+                System.out.println("1. Add Product");
+28	+
+                System.out.println("2. Display All Products");
+29	+
+                System.out.println("3. Update Product");
+30	+
+                System.out.println("4. Delete Product");
+31	+
+                System.out.println("5. Exit");
+32	+
+                System.out.print("Enter your choice: ");
+33	+
+                choice = sc.nextInt();
+34	+
+35	+
+                switch (choice) {
+36	+
+                    case 1 -> insertProduct(con, sc);
+37	+
+                    case 2 -> displayProducts(con);
+38	+
+                    case 3 -> updateProduct(con, sc);
+39	+
+                    case 4 -> deleteProduct(con, sc);
+40	+
+                    case 5 -> System.out.println("Exiting program...");
+41	+
+                    default -> System.out.println("Invalid choice. Try again.");
+42	+
+                }
+43	+
+44	+
+            } while (choice != 5);
+45	+
+46	+
+        } catch (ClassNotFoundException e) {
+47	+
+            System.out.println("❌ JDBC Driver not found.");
+48	+
+            e.printStackTrace();
+49	+
+        } catch (SQLException e) {
+50	+
+            System.out.println("❌ Database error occurred.");
+51	+
+            e.printStackTrace();
+52	+
+        } finally {
+53	+
+            try {
+54	+
+                if (con != null) con.close();
+55	+
+                sc.close();
+56	+
+            } catch (SQLException e) {
+57	+
+                e.printStackTrace();
+58	+
+            }
+59	+
+        }
+60	+
+    }
+61	+
+62	+
+    // -------------------- CREATE --------------------
+63	+
+    private static void insertProduct(Connection con, Scanner sc) {
+64	+
+        try {
+65	+
+            System.out.print("Enter Product ID: ");
+66	+
+            int id = sc.nextInt();
+67	+
+            sc.nextLine();  // Consume newline
+68	+
+            System.out.print("Enter Product Name: ");
+69	+
+            String name = sc.nextLine();
+70	+
+            System.out.print("Enter Price: ");
+71	+
+            double price = sc.nextDouble();
+72	+
+            System.out.print("Enter Quantity: ");
+73	+
+            int qty = sc.nextInt();
+74	+
+75	+
+            String sql = "INSERT INTO Product (ProductID, ProductName, Price, Quantity) VALUES (?, ?, ?, ?)";
+76	+
+            PreparedStatement pst = con.prepareStatement(sql);
+77	+
+            pst.setInt(1, id);
+78	+
+            pst.setString(2, name);
+79	+
+            pst.setDouble(3, price);
+80	+
+            pst.setInt(4, qty);
+81	+
+82	+
+            int rows = pst.executeUpdate();
+83	+
+            if (rows > 0) {
+84	+
+                con.commit();
+85	+
+                System.out.println("✅ Product added successfully!");
+86	+
+            }
+87	+
+        } catch (SQLException e) {
+88	+
+            try {
+89	+
+                con.rollback();
+90	+
+                System.out.println("❌ Insertion failed! Transaction rolled back.");
+91	+
+            } catch (SQLException ex) {
+92	+
+                ex.printStackTrace();
+93	+
+            }
+94	+
+        }
+95	+
+    }
+96	+
+97	+
+    // -------------------- READ --------------------
+98	+
+    private static void displayProducts(Connection con) {
+99	+
+        try {
+100	+
+            String sql = "SELECT * FROM Product";
+101	+
+            Statement stmt = con.createStatement();
+102	+
+            ResultSet rs = stmt.executeQuery(sql);
+103	+
+104	+
+            System.out.println("\n--- PRODUCT LIST ---");
+105	+
+            System.out.printf("%-10s %-20s %-10s %-10s%n", "ID", "Name", "Price", "Quantity");
+106	+
+            System.out.println("------------------------------------------------------");
+107	+
+            while (rs.next()) {
+108	+
+                System.out.printf("%-10d %-20s %-10.2f %-10d%n",
+109	+
+                        rs.getInt("ProductID"),
+110	+
+                        rs.getString("ProductName"),
+111	+
+                        rs.getDouble("Price"),
+112	+
+                        rs.getInt("Quantity"));
+113	+
+            }
+114	+
+        } catch (SQLException e) {
+115	+
+            e.printStackTrace();
+116	+
+        }
+117	+
+    }
+118	+
+119	+
+    // -------------------- UPDATE --------------------
+120	+
+    private static void updateProduct(Connection con, Scanner sc) {
+121	+
+        try {
+122	+
+            System.out.print("Enter Product ID to update: ");
+123	+
+            int id = sc.nextInt();
+124	+
+            sc.nextLine();  // Consume newline
+125	+
+            System.out.print("Enter New Product Name: ");
+126	+
+            String name = sc.nextLine();
+127	+
+            System.out.print("Enter New Price: ");
+128	+
+            double price = sc.nextDouble();
+129	+
+            System.out.print("Enter New Quantity: ");
+130	+
+            int qty = sc.nextInt();
+131	+
+132	+
+            String sql = "UPDATE Product SET ProductName=?, Price=?, Quantity=? WHERE ProductID=?";
+133	+
+            PreparedStatement pst = con.prepareStatement(sql);
+134	+
+            pst.setString(1, name);
+135	+
+            pst.setDouble(2, price);
+136	+
+            pst.setInt(3, qty);
+137	+
+            pst.setInt(4, id);
+138	+
+139	+
+            int rows = pst.executeUpdate();
+140	+
+            if (rows > 0) {
+141	+
+                con.commit();
+142	+
+                System.out.println("✅ Product updated successfully!");
+143	+
+            } else {
+144	+
+                System.out.println("⚠️ No product found with that ID.");
+145	+
+            }
+146	+
+147	+
+        } catch (SQLException e) {
+148	+
+            try {
+149	+
+                con.rollback();
+150	+
+                System.out.println("❌ Update failed! Transaction rolled back.");
+151	+
+            } catch (SQLException ex) {
+152	+
+                ex.printStackTrace();
+153	+
+            }
+154	+
+        }
+155	+
+    }
+156	+
+157	+
+    // -------------------- DELETE --------------------
+158	+
+    private static void deleteProduct(Connection con, Scanner sc) {
+159	+
+        try {
+160	+
+            System.out.print("Enter Product ID to delete: ");
+161	+
+            int id = sc.nextInt();
+162	+
+163	+
+            String sql = "DELETE FROM Product WHERE ProductID=?";
+164	+
+            PreparedStatement pst = con.prepareStatement(sql);
+165	+
+            pst.setInt(1, id);
+166	+
+167	+
+            int rows = pst.executeUpdate();
+168	+
+            if (rows > 0) {
+169	+
+                con.commit();
+170	+
+                System.out.println("✅ Product deleted successfully!");
+171	+
+            } else {
+172	+
+                System.out.println("⚠️ No product found with that ID.");
+173	+
+            }
+174	+
+175	+
+        } catch (SQLException e) {
+176	+
+            try {
+177	+
+                con.rollback();
+178	+
+                System.out.println("❌ Deletion failed! Transaction rolled back.");
+179	+
+            } catch (SQLException ex) {
+180	+
+                ex.printStackTrace();
+181	+
+            }
+182	+
+        }
+183	+
+    }
+184	+
+}
+0 commit comments
+Comments
